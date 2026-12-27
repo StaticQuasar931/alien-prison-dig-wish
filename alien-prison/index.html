@@ -110,7 +110,7 @@
             FocusGame();
         });
 
-        let StartUnityInstance;
+        let StartUnityInstance, platformReady = false, started = false;
         let myGameInstance = null;
         let ysdk = null;
         let player = null;
@@ -148,13 +148,13 @@
                     console.error(message);
                 });
             };
-            if (LocalHost())
-                StartUnityInstance_IfUnloaded();
+            if (LocalHost() || platformReady) StartUnityInstance_IfUnloaded();
         };
 
         function StartUnityInstance_IfUnloaded() {
-            if (spinner.style.display !== "none")
-                StartUnityInstance();
+            if (!StartUnityInstance || started) return;
+            started = true;
+            StartUnityInstance();
         }
 
         function LocalHost() {
@@ -164,7 +164,13 @@
             else return false;
         }
 
-        InitYSDK();
+        // Standalone hosting may never receive a platform handshake.
+        function platformFinished() {
+            platformReady = true;
+            StartUnityInstance_IfUnloaded();
+        }
+        InitYSDK().finally(platformFinished);
+        setTimeout(platformFinished, 8000);
         async function InitYSDK() {
             try {
                 if (LocalHost()) return;
